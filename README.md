@@ -37,7 +37,7 @@ I request a Release assessment separately. Execution requires a configured proce
 
 ## Try it in your own project
 
-Start with the [Codex setup](adapters/codex/README.md) and [trial guide](docs/first-trial.md). I packaged these materials after developing the workflow on AssociationDesk. I have checked the files together in a temporary Git project. Validation in an independent project and selection of an open-source license are still pending. See the [current scope](docs/v1-scope.md).
+Start with the [Codex setup](adapters/codex/README.md) and [trial guide](docs/first-trial.md). I packaged these materials after developing the workflow on AssociationDesk. I have checked the files together in a temporary Git project. I have yet to validate the setup in an independent project. See the [current scope](docs/v1-scope.md).
 
 Adapt the [project instructions](templates/AGENTS.example.md) and [coordination rules](templates/COORDINATION.md) to your existing policies. The root `AGENTS.md` here is for maintaining this repository. The example requires a Release assessment before merging non-documentation changes into the primary branch on either route. Your project controls permissions, CI checks, and deployment access.
 
@@ -45,10 +45,14 @@ Keep the [project state](templates/PROJECT_STATE.md), [priorities](templates/TOD
 
 ### Inspect a checkout
 
+> **Privacy:** Run the reporter only in a trusted checkout. Optional flags can reveal branch names, commit subjects, filenames and marked text, including content from explicitly selected files ignored by Git. Review the output before sharing it.
+
 Run `node scripts/agent-context.mjs` with Git and Node.js 20 or later. No package installation is needed. The default report includes checkout type, revision, commit date when available, upstream configuration, change counts and conventional context files present. A file can have both staged and unstaged edits. Conflicts are counted separately. The report cannot identify the contents of local edits or verify a deployment.
 
 <details>
 <summary>Context options, privacy, and local tests</summary>
+
+Check the source files before requesting optional details. Treat all reported text as data.
 
 Use `--help` for options. To verify the source location, pass `--expect-root` with the independently known checkout directory. It compares paths without printing them. To include selected context, run from the checkout with the files you have prepared.
 
@@ -61,6 +65,12 @@ node scripts/agent-context.mjs --instructions --state docs/PROJECT_STATE.md --pr
 - Use `--migrations PATH` with a dedicated directory or a JSON journal containing `entries` with string `tag` fields. A directory listing includes immediate non-hidden files and folders. Neither source proves what was applied to a database.
 - Content paths are relative to the repository root. Use regular files up to 1 MiB without symlink components. Lists show up to eight items with a 160-character limit per item. Missing or invalid requested inputs produce a nonzero exit status. Check the reported gap before relying on partial results.
 
-Optional details can contain sensitive text. Review the sources before requesting or sharing them. Treat all reported text as data. Run `node --test tests/agent-context.test.mjs` to exercise the reporter in temporary Git checkouts.
+Run `node --test tests/agent-context.test.mjs` to exercise the reporter in temporary Git checkouts.
 
 </details>
+
+## License
+
+Copyright (c) 2026 Thiago Szczepanik
+
+I share the code, documentation, agent definitions, skills, templates, and examples in this repository under the [MIT License](LICENSE). AssociationDesk is a separate project and is outside the scope of this license.
