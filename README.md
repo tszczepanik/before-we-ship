@@ -16,18 +16,32 @@ I sent the change back to Engineering to isolate the dependency and add a regres
 
 That experience shaped the [Evidence Reuse skill](adapters/codex/.agents/skills/evidence-reuse/SKILL.md). In the [fictional upload exercise](examples/qa-rejection/README.md), you can try the same decision yourself. After a change to quota handling, which checks would you trust, which would you repeat, and what would you still be unable to prove?
 
-## How I coordinate the agents
+## How this workflow evolved
 
-For a small, well-understood change, I can work directly with one agent and record a self-review. When I choose the full review process, I set the acceptance criteria and bring in Engineering, QA, and Security in that order.
+I started building AssociationDesk with what I'd call *vibe coding*. I'd describe a feature, try what the AI built, and use what I saw to guide the next prompt. AI generated much of the application code.
 
-| Agent | What I ask | How I use the answer |
+As the application grew, I wanted each new session to start with the same ground rules. I wrote them down in `AGENTS.md` and added a [context script](scripts/agent-context.mjs) to show which revision the agent was working on and whether there were edits to preserve.
+
+I then separated implementation from review. I defined what the change had to do. Engineering wrote the code, QA looked for ways it could pass the tests and still miss the requirement, and Security checked for risks the change introduced.
+
+Later, I asked a Release agent to assess readiness. I kept the final say on whether to ship. I also scaled the process back for documentation-only edits. Fixing a typo in the README didn't need the same scrutiny as changing how the application recorded payments.
+
+In [Lessons from AssociationDesk](docs/lessons-from-associationdesk.md), I revisit the upload test and show how four missing entries in a synthetic example could escape a check of the closing balance alone.
+
+## What I do and what the agents do
+
+A board member might ask, *Which entries make up this total?* I turn that question into a requirement we can test. For the trial balance, the debits shown for an account must match the sum of its individual debit entries for the same period.
+
+I choose how much review the change needs. For a small, well-understood edit, I can work with one agent and record a self-review. For a full review, I involve Engineering, QA, and Security in that order. I request a Release assessment separately.
+
+| Role | What I do | What the agent does |
 | --- | --- | --- |
-| [Engineering](adapters/codex/.codex/agents/engineer.toml) | What changed, and how did you check it? | I compare the handoff with the original request and the exact revision. |
-| [QA](adapters/codex/.codex/agents/qa.toml) | Where could the behavior differ from what we agreed on? | I send a demonstrated defect back to Engineering and keep missing evidence visible. |
-| [Security](adapters/codex/.codex/agents/security.toml) | Did this change introduce or worsen a risk? | If the application needs a fix, I send it through Engineering and QA again before Security verifies it. |
-| [Release](adapters/codex/.codex/agents/release.toml) | Is this version ready for this destination? | I review the technical assessment before deciding whether to authorize a merge or deployment. |
+| [Engineering](adapters/codex/.codex/agents/engineer.toml) | I set the scope and compare the result with the behavior I asked for. | Implements the change, runs the relevant checks, and reports what it observed on that revision. |
+| [QA](adapters/codex/.codex/agents/qa.toml) | I ask for missing evidence and send confirmed defects back to Engineering. | Checks the behavior against the requirements and looks for cases the original tests missed. |
+| [Security](adapters/codex/.codex/agents/security.toml) | If the application needs a fix, I send it through Engineering and QA again. | Reviews risks introduced or worsened by the change and verifies the fix after QA. |
+| [Release](adapters/codex/.codex/agents/release.toml) | I decide whether to authorize a merge or deployment for the exact version and destination under review. | Assesses readiness. It can execute and verify the action only with my explicit approval and a configured procedure. |
 
-I request a Release assessment separately. Execution requires a configured procedure and my explicit approval for the action, version, and destination. In the [release record](templates/RELEASE_RECORD.md), I keep the reviewer's verdict, my decision, and the observed result in separate fields. If I accept a risk, the record still shows which checks failed or never ran.
+For the trial balance release, I chose to rely on local functional checks and waived the automated end-to-end run. That decision left a gap in automated coverage. My [release record](templates/RELEASE_RECORD.md) separates the technical verdict, my authorization, and the observed outcome. Failed and skipped checks stay visible even when I accept the risk.
 
 ## Explore my setup
 
