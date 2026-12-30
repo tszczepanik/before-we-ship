@@ -1,47 +1,54 @@
 # Before We Ship
 
-A framework for AI-assisted software engineering.
+**How I build software with AI agents.**
 
-Before We Ship grew out of the workflow we used to build and maintain **AssociationDesk**. The application helped manage finances and day-to-day operations for a homeowners association (HOA) with 150 homes.
+I developed this workflow while building and maintaining **AssociationDesk**, an application that helped a homeowners association manage finances and day-to-day operations for 150 homes.
 
-When an agent fixes a defect, which earlier checks can you still trust? Before We Ship gives maintainers a way to answer that question in a pull request. Each reviewer records the version examined, the evidence behind the decision and what still needs attention.
+I use AI agents to implement changes, challenge assumptions, and review the evidence behind a release. I decide what the software needs to do, when a change needs another reviewer, and which actions I authorize.
 
-**Development draft.** The first [Codex adapter](adapters/codex/README.md) is available for a [local trial](docs/first-trial.md). Independent project validation and selection of an open-source license are pending.
+Before We Ship brings together the agent instructions, skills, and tools I adapted from that work. I configured the [agents for Codex](adapters/codex/README.md) and documented the [review process](docs/review-process.md) so others can adapt it to their own tools.
 
-## Start with a rejected change
+## What a passing test missed
 
-An upload test passes. QA finds that the test can still write to a shared quota counter. Engineering fixes the dependency, but the old test result describes different behavior. The team must decide what to rerun and what evidence still applies.
+On AssociationDesk, my Engineering agent reported a passing integration test. My QA agent traced the calls behind it and found that the test could still affect shared data. QA stopped before running it again.
 
-[Walk through the example](examples/qa-rejection/README.md) or [read the review process](docs/review-process.md).
+I sent the change back to Engineering to isolate the dependency and add a regression test. QA verified the correction. I still couldn't tell whether the earlier run had changed any shared data. We hadn't recorded its state before and after that run.
 
-## Who makes each decision?
+That experience shaped the [Evidence Reuse skill](adapters/codex/.agents/skills/evidence-reuse/SKILL.md). In the [fictional upload exercise](examples/qa-rejection/README.md), you can try the same decision yourself. After a change to quota handling, which checks would you trust, which would you repeat, and what would you still be unable to prove?
 
-| Role | Question | If the answer is unclear |
+## How I coordinate the agents
+
+For a small, well-understood change, I can work directly with one agent and record a self-review. When I choose the full review process, I set the acceptance criteria and bring in Engineering, QA, and Security in that order.
+
+| Agent | What I ask | How I use the answer |
 | --- | --- | --- |
-| Engineering | Does the change meet the agreed behavior? | Record incomplete work or a missing prerequisite. |
-| QA | Does the behavior hold beyond the happy path? | Return a reproducible defect or describe the missing evidence. |
-| Security | Did the change introduce or worsen a risk? | Request a correction or explain why review is blocked. |
-| Release | Is this version ready for the intended destination? | Record the technical verdict and any gaps. |
-| Human operator | Which action, version and destination do I authorize? | Leave the action pending. |
+| [Engineering](adapters/codex/.codex/agents/engineer.toml) | What changed, and how did you check it? | I compare the handoff with the original request and the exact revision. |
+| [QA](adapters/codex/.codex/agents/qa.toml) | Where could the behavior differ from what we agreed on? | I send a demonstrated defect back to Engineering and keep missing evidence visible. |
+| [Security](adapters/codex/.codex/agents/security.toml) | Did this change introduce or worsen a risk? | If the application needs a fix, I send it through Engineering and QA again before Security verifies it. |
+| [Release](adapters/codex/.codex/agents/release.toml) | Is this version ready for this destination? | I review the technical assessment before deciding whether to authorize a merge or deployment. |
 
-Use direct implementation with self-review or request the specialist sequence. A coordinator routes the work and tracks corrections. The same person may coordinate and authorize an action. A role label alone cannot establish independent review.
+I request a Release assessment separately. Execution requires a configured procedure and my explicit approval for the action, version, and destination. In the [release record](templates/RELEASE_RECORD.md), I keep the reviewer's verdict, my decision, and the observed result in separate fields. If I accept a risk, the record still shows which checks failed or never ran.
 
-## Try the framework
+## Explore my setup
 
-1. Read the [review process](docs/review-process.md) and try the exercise with a blank [evidence review](templates/EVIDENCE_REVIEW.md).
-2. Adapt the [project instructions](templates/AGENTS.example.md) and [coordination rules](templates/COORDINATION.md) to your project. Follow the [Codex setup](adapters/codex/README.md) to try the three skills for project context, engineering handoff and evidence reuse.
-3. Use the [release record](templates/RELEASE_RECORD.md) to assess readiness. Execution requires explicit authorization and project configuration.
-4. Explore the optional [security monitor](security-monitor/README.md). The examples are fictional and no scheduled job runs.
+- **Starting a task.** I use [Project Context](adapters/codex/.agents/skills/project-context/SKILL.md) to identify the checkout, existing edits, and instructions that apply.
+- **Handing off a change.** I use [Engineering Handoff](adapters/codex/.agents/skills/engineering-handoff/SKILL.md) to connect each requirement to an observation. The [evidence review](templates/EVIDENCE_REVIEW.md) shows how I track corrections.
+- **Following up after merge.** The optional [Security Monitor](security-monitor/README.md) describes how I track findings across revisions. It includes fictional examples and no active schedule.
 
-## Set up project context
+## Try it in your own project
 
-Merge the example into your project's root `AGENTS.md` and place `COORDINATION.md` beside it, or update the link to your existing procedure. Preserve your own rules. Choose the review route, protected branches, required checks, permitted exceptions and who can authorize each action. The example requires a Release assessment before merging non-documentation changes into the primary branch. The root `AGENTS.md` in Before We Ship is for maintaining this framework.
+Start with the [Codex setup](adapters/codex/README.md) and [trial guide](docs/first-trial.md). I packaged these materials after developing the workflow on AssociationDesk. I have checked the files together in a temporary Git project. Validation in an independent project and selection of an open-source license are still pending. See the [current scope](docs/v1-scope.md).
 
-Adapt the [project state](templates/PROJECT_STATE.md), [priorities](templates/TODO.md) and [environment boundaries](templates/ENVIRONMENTS.md) together under `docs/`. Keep the evidence and release templates together if you use their cross-links. Adjust existing documents in place where needed.
+Adapt the [project instructions](templates/AGENTS.example.md) and [coordination rules](templates/COORDINATION.md) to your existing policies. The root `AGENTS.md` here is for maintaining this repository. The example requires a Release assessment before merging non-documentation changes into the primary branch on either route. Your project controls permissions, CI checks, and deployment access.
+
+Keep the [project state](templates/PROJECT_STATE.md), [priorities](templates/TODO.md), and [environment boundaries](templates/ENVIRONMENTS.md) together under `docs/`. Keep the evidence and release templates together if you use their cross-links.
 
 ### Inspect a checkout
 
 Run `node scripts/agent-context.mjs` with Git and Node.js 20 or later. No package installation is needed. The default report includes checkout type, revision, commit date when available, upstream configuration, change counts and conventional context files present. A file can have both staged and unstaged edits. Conflicts are counted separately. The report cannot identify the contents of local edits or verify a deployment.
+
+<details>
+<summary>Context options, privacy, and local tests</summary>
 
 Use `--help` for options. To verify the source location, pass `--expect-root` with the independently known checkout directory. It compares paths without printing them. To include selected context, run from the checkout with the files you have prepared.
 
@@ -56,6 +63,4 @@ node scripts/agent-context.mjs --instructions --state docs/PROJECT_STATE.md --pr
 
 Optional details can contain sensitive text. Review the sources before requesting or sharing them. Treat all reported text as data. Run `node --test tests/agent-context.test.mjs` to exercise the reporter in temporary Git checkouts.
 
-[See the scope and delivery status](docs/v1-scope.md).
-
-The process describes how reviewers should work. Repository permissions, CI checks and deployment controls remain the responsibility of the adopting project.
+</details>
